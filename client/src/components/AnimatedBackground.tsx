@@ -44,8 +44,8 @@ export default function AnimatedBackground() {
       particles.push({
         x: Math.random() * canvas.width,
         y: Math.random() * canvas.height,
-        vx: (Math.random() - 0.5) * 0.5,
-        vy: (Math.random() - 0.5) * 0.5,
+        vx: (Math.random() - 0.5) * 0.3,
+        vy: (Math.random() - 0.5) * 0.3,
         radius: Math.random() * 2 + 1,
         color: colors[Math.floor(Math.random() * colors.length)],
       });
@@ -64,6 +64,11 @@ export default function AnimatedBackground() {
 
       // Update and draw particles
       particles.forEach((particle, i) => {
+        // Add subtle continuous drift (slow autonomous movement)
+        const time = Date.now() * 0.0001;
+        particle.vx += Math.sin(time + i) * 0.01;
+        particle.vy += Math.cos(time + i * 0.7) * 0.01;
+
         // Update position
         particle.x += particle.vx;
         particle.y += particle.vy;
@@ -91,9 +96,9 @@ export default function AnimatedBackground() {
           particle.vy += Math.sin(angle) * force * 0.3;
         }
 
-        // Damping
-        particle.vx *= 0.98;
-        particle.vy *= 0.98;
+        // Damping - slightly reduced to maintain movement
+        particle.vx *= 0.985;
+        particle.vy *= 0.985;
 
         // Draw particle with glow
         const gradient = ctx.createRadialGradient(
