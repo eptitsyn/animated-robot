@@ -19,15 +19,15 @@ function Router() {
 }
 
 // NOTE: About Theme
-// - First choose a default theme according to your design style (dark or light bg), than change color palette in index.css
-//   to keep consistent foreground/background color across components
-// - If you want to make theme switchable, pass `switchable` ThemeProvider and use `useTheme` hook
+// - Dark theme is the default for this minimalist computational design
+// - Color palette uses neon cyan (#00d9ff) and magenta (#ff00ff) accents on deep black (#0a0a0a)
+// - All colors are defined in index.css to maintain consistency
 
 function App() {
   return (
     <ErrorBoundary>
       <ThemeProvider
-        defaultTheme="light"
+        defaultTheme="dark"
         // switchable
       >
         <TooltipProvider>
