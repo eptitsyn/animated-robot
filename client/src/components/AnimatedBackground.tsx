@@ -7,12 +7,14 @@ interface Particle {
   vy: number;
   radius: number;
   color: string;
+  id: number;
 }
 
 export default function AnimatedBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const particlesRef = useRef<Particle[]>([]);
   const mouseRef = useRef({ x: 0, y: 0 });
+  const particleIdRef = useRef(0);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -35,20 +37,25 @@ export default function AnimatedBackground() {
     };
     window.addEventListener('mousemove', handleMouseMove);
 
-    // Initialize particles
-    const particleCount = 50;
-    const particles: Particle[] = [];
-    const colors = ['#00d9ff', '#ff00ff', '#00b8d4', '#ff0080'];
-
-    for (let i = 0; i < particleCount; i++) {
-      particles.push({
+    // Create a new particle
+    const createParticle = (): Particle => {
+      const colors = ['#00d9ff', '#ff00ff', '#00b8d4', '#ff0080'];
+      return {
         x: Math.random() * canvas.width,
         y: Math.random() * canvas.height,
         vx: (Math.random() - 0.5) * 0.3,
         vy: (Math.random() - 0.5) * 0.3,
         radius: Math.random() * 2 + 1,
         color: colors[Math.floor(Math.random() * colors.length)],
-      });
+        id: particleIdRef.current++,
+      };
+    };
+
+    // Initialize particles
+    const particleCount = 60;
+    const particles: Particle[] = [];
+    for (let i = 0; i < particleCount; i++) {
+      particles.push(createParticle());
     }
     particlesRef.current = particles;
 
@@ -61,6 +68,7 @@ export default function AnimatedBackground() {
 
       const particles = particlesRef.current;
       const mouse = mouseRef.current;
+      const validParticles: Particle[] = [];
 
       // Update and draw particles
       particles.forEach((particle, i) => {
@@ -73,14 +81,16 @@ export default function AnimatedBackground() {
         particle.x += particle.vx;
         particle.y += particle.vy;
 
-        // Bounce off walls
-        if (particle.x - particle.radius < 0 || particle.x + particle.radius > canvas.width) {
-          particle.vx *= -1;
-          particle.x = Math.max(particle.radius, Math.min(canvas.width - particle.radius, particle.x));
-        }
-        if (particle.y - particle.radius < 0 || particle.y + particle.radius > canvas.height) {
-          particle.vy *= -1;
-          particle.y = Math.max(particle.radius, Math.min(canvas.height - particle.radius, particle.y));
+        // Wrap around edges - particles go beyond screen and are deleted
+        const margin = 50; // Delete particles when they're this far off-screen
+        if (
+          particle.x < -margin ||
+          particle.x > canvas.width + margin ||
+          particle.y < -margin ||
+          particle.y > canvas.height + margin
+        ) {
+          // Particle has left the screen, don't add to validParticles
+          return;
         }
 
         // Mouse interaction - particles move away from cursor
@@ -122,25 +132,43 @@ export default function AnimatedBackground() {
         ctx.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
         ctx.fill();
 
-        // Draw connections to nearby particles
-        for (let j = i + 1; j < particles.length; j++) {
-          const other = particles[j];
-          const dx = particle.x - other.x;
-          const dy = particle.y - other.y;
+        validParticles.push(particle);
+      });
+
+      // Draw neural network connections
+      for (let i = 0; i < validParticles.length; i++) {
+        for (let j = i + 1; j < validParticles.length; j++) {
+          const p1 = validParticles[i];
+          const p2 = validParticles[j];
+          const dx = p1.x - p2.x;
+          const dy = p1.y - p2.y;
           const distance = Math.sqrt(dx * dx + dy * dy);
-          const maxDistance = 150;
+          const maxDistance = 200; // Increased connection distance for neural network feel
 
           if (distance < maxDistance) {
-            const opacity = (1 - distance / maxDistance) * 0.3;
-            ctx.strokeStyle = particle.color + Math.floor(opacity * 255).toString(16).padStart(2, '0');
-            ctx.lineWidth = 0.5;
+            const opacity = (1 - distance / maxDistance) * 0.4;
+            
+            // Create gradient for neural network lines
+            const gradient = ctx.createLinearGradient(p1.x, p1.y, p2.x, p2.y);
+            gradient.addColorStop(0, p1.color + Math.floor(opacity * 255).toString(16).padStart(2, '0'));
+            gradient.addColorStop(1, p2.color + Math.floor(opacity * 255).toString(16).padStart(2, '0'));
+            
+            ctx.strokeStyle = gradient;
+            ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.moveTo(particle.x, particle.y);
-            ctx.lineTo(other.x, other.y);
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
             ctx.stroke();
           }
         }
-      });
+      }
+
+      // Update particles array and create new particles to replace deleted ones
+      const particlesNeeded = particleCount - validParticles.length;
+      for (let i = 0; i < particlesNeeded; i++) {
+        validParticles.push(createParticle());
+      }
+      particlesRef.current = validParticles;
 
       animationId = requestAnimationFrame(animate);
     };
